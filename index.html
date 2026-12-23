@@ -1233,6 +1233,19 @@ function onAttnInput() {
 
 function hideAttnSuggestions() { setTimeout(() => { document.getElementById('attn-suggestions').style.display = 'none'; }, 200); }
 
+// Sort by financial year, then bill number (GIA/GIR text ignored)
+function vchSortKey(vchNo) {
+  const s = String(vchNo);
+  const fy = s.match(/(\d{2})\s*-\s*\d{2}\s*$/);
+  const num = s.match(/\d+/);
+  return { year: fy ? Number(fy[1]) : 0, num: num ? Number(num[0]) : 0 };
+}
+
+function compareVchNo(a, b) {
+  const x = vchSortKey(a), y = vchSortKey(b);
+  return x.year - y.year || x.num - y.num || String(a).localeCompare(String(b));
+}
+
 function doSearch() {
   const party = document.getElementById('search-party').value.trim();
   const from  = document.getElementById('search-date-from').value;
@@ -1245,7 +1258,7 @@ function doSearch() {
     const fm = !from || r.date >= from;
     const tm = !to   || r.date <= to;
     return pm && fm && tm;
-  }).sort((a,b) => a.date.localeCompare(b.date) || a.vchNo.localeCompare(b.vchNo));
+  }).sort((a,b) => compareVchNo(a.vchNo, b.vchNo));
 
   if (!searchResults.length) { alert('No invoices found for this party / date range.'); return; }
 
