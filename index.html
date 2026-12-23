@@ -1233,6 +1233,10 @@ function onAttnInput() {
 
 function hideAttnSuggestions() { setTimeout(() => { document.getElementById('attn-suggestions').style.display = 'none'; }, 200); }
 
+function getVchNumber(vchNo) {
+  return Number(vchNo.match(/\d+/)?.[0] || 0);
+}
+
 function doSearch() {
   const party = document.getElementById('search-party').value.trim();
   const from  = document.getElementById('search-date-from').value;
@@ -1245,7 +1249,7 @@ function doSearch() {
     const fm = !from || r.date >= from;
     const tm = !to   || r.date <= to;
     return pm && fm && tm;
-  }).sort((a,b) => a.date.localeCompare(b.date) || a.vchNo.localeCompare(b.vchNo));
+  }).sort((a,b) => a.date.localeCompare(b.date) || getVchNumber(a.vchNo) - getVchNumber(b.vchNo));
 
   if (!searchResults.length) { alert('No invoices found for this party / date range.'); return; }
 
