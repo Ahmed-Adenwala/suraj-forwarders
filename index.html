@@ -1258,7 +1258,7 @@ function doSearch() {
     const fm = !from || r.date >= from;
     const tm = !to   || r.date <= to;
     return pm && fm && tm;
-  }).sort((a,b) => compareVchNo(a.vchNo, b.vchNo));
+  }).sort((a,b) => a.date.localeCompare(b.date) || compareVchNo(a.vchNo, b.vchNo));
 
   if (!searchResults.length) { alert('No invoices found for this party / date range.'); return; }
 
