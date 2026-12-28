@@ -895,7 +895,7 @@ function handleFile(file) {
 
       log(`Columns → Date[${dateIdx}] Party[${partIdx}] Type[${typeIdx}] VchNo[${noIdx}] Amount[${amtIdx}]`, 'ok');
 
-      let added = 0, skipped = 0, badRows = 0;
+      let added = 0, skipped = 0, badRows = 0, dummy = 0;
       const existingNos = new Set(DB.map(r => r.vchNo));
 
       for (let i = headerIdx + 1; i < raw.length; i++) {
@@ -921,6 +921,7 @@ function handleFile(file) {
         }
 
         if (!dateStr || dateStr < '2000-01-01') { badRows++; continue; }
+        if (gross === 1) { dummy++; continue; }   // ₹1 bills only keep numbering in step
         if (existingNos.has(vchNo)) { skipped++; continue; }
 
         DB.push({ date: dateStr, party, vchType, vchNo, gross });
@@ -928,7 +929,7 @@ function handleFile(file) {
         added++;
       }
 
-      log(`Done: +${added} new records | ${skipped} duplicates skipped | ${badRows} non-data rows ignored`, added > 0 ? 'ok' : 'warn');
+      log(`Done: +${added} new records | ${skipped} duplicates skipped | ${badRows} non-data rows ignored | ${dummy} ₹1 bills not saved`, added > 0 ? 'ok' : 'warn');
       if (added > 0) log('☁ Saving…', 'warn');
       saveDB();
       updateStats();
