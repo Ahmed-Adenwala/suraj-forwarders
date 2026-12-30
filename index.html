@@ -1337,6 +1337,45 @@ function updateBadge() {
   if (chkAll) chkAll.checked = sel.length === all.length && all.length > 0;
 }
 
+// ── Drag to select: hold the mouse on a checkbox and move over rows ──
+let drag = null;
+const resultsBox = document.getElementById('search-results');
+
+function applyDrag(idx) {
+  const lo = Math.min(drag.start, idx), hi = Math.max(drag.start, idx);
+  document.querySelectorAll('.res-chk').forEach((c, i) => {
+    c.checked = (i >= lo && i <= hi) ? drag.state : drag.before[i];
+  });
+  updateBadge();
+}
+
+resultsBox.addEventListener('mousedown', e => {
+  const cell = e.target.closest('td.check-col');
+  if (!cell || e.button !== 0) return;
+  e.preventDefault();
+  const chk = cell.querySelector('.res-chk');
+  drag = {
+    start: Number(chk.dataset.idx),
+    state: !chk.checked,
+    before: [...document.querySelectorAll('.res-chk')].map(c => c.checked)
+  };
+  applyDrag(drag.start);
+});
+
+resultsBox.addEventListener('mouseover', e => {
+  if (!drag) return;
+  if (!(e.buttons & 1)) { drag = null; return; }
+  const chk = e.target.closest('tr')?.querySelector('.res-chk');
+  if (chk) applyDrag(Number(chk.dataset.idx));
+});
+
+// The mouse is already handled above, so stop the click from toggling again
+resultsBox.addEventListener('click', e => {
+  if (e.target.classList.contains('res-chk') && e.detail > 0) e.preventDefault();
+});
+
+document.addEventListener('mouseup', () => { drag = null; });
+
 // ── PDF Generation ──
 function generatePDF() {
   const attn = document.getElementById('cl-attn').value.trim();
