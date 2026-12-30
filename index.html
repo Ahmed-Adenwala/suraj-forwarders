@@ -1087,6 +1087,7 @@ function highlightSuggestion(idx) {
 }
 
 function onPartyInput() {
+  clearResults();
   const val = document.getElementById('search-party').value.trim().toUpperCase();
   if (val.length < 2) {
     document.getElementById('suggestions').style.display = 'none';
@@ -1131,7 +1132,7 @@ function selectSuggestion(p) {
   document.getElementById('suggestions').style.display = 'none';
   suggestionList = [];
   suggestionHighlight = -1;
-  loadPartyKAAndAddr(p);
+  clearResults();
 }
 
 function hideSuggestions() {
@@ -1247,6 +1248,26 @@ function compareVchNo(a, b) {
   return x.year - y.year || x.num - y.num || String(a).localeCompare(String(b));
 }
 
+function normName(n) {
+  return String(n).trim().replace(/\s+/g, ' ').toUpperCase();
+}
+
+function clearResults() {
+  searchResults = [];
+  currentSearchParty = null;
+  document.getElementById('search-results').innerHTML = '';
+  document.getElementById('sel-count-badge').textContent = '';
+  document.getElementById('step2-block').style.display = 'none';
+  document.getElementById('step3-block').style.display = 'none';
+  document.getElementById('cl-attn').value = '';
+  document.getElementById('addr-select').innerHTML = '<option value="">— select address —</option>';
+  document.getElementById('addr-pills').innerHTML = '';
+  document.getElementById('addr-preview-box').classList.remove('visible');
+  document.getElementById('addr-preview-text').textContent = '';
+  document.getElementById('party-notes-banner').style.display = 'none';
+  document.getElementById('party-notes-text').textContent = '';
+}
+
 function doSearch() {
   const party = document.getElementById('search-party').value.trim();
   const from  = document.getElementById('search-date-from').value;
@@ -1254,8 +1275,21 @@ function doSearch() {
 
   if (!party) { alert('Please enter a party name'); return; }
 
+  // One party only: an exact name wins; a part of a name must match just one party
+  clearResults();
+  const names = [...new Set(DB.map(r => r.party))];
+  let matched = names.filter(n => normName(n) === normName(party));
+  if (!matched.length) matched = names.filter(n => normName(n).includes(normName(party)));
+  if (!matched.length) { alert('No party found with this name.'); return; }
+  if (new Set(matched.map(normName)).size > 1) {
+    alert('More than one party matches:\n\n' + matched.join('\n') + '\n\nPlease select the correct one from the list.');
+    renderSuggestions(matched);
+    document.getElementById('search-party').focus();
+    return;
+  }
+
   searchResults = DB.filter(r => {
-    const pm = r.party.toUpperCase().includes(party.toUpperCase());
+    const pm = matched.includes(r.party);
     const fm = !from || r.date >= from;
     const tm = !to   || r.date <= to;
     return pm && fm && tm;
